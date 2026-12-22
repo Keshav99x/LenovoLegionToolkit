@@ -7616,6 +7616,87 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Template {0}.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_DefaultName {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_DefaultName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete &quot;{0}&quot;? This cannot be undone..
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_DeleteMessage {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_DeleteMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Delete template.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_DeleteTitle {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_DeleteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No templates yet. Set up a preset the way you like it, then save it here..
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_Empty {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_Empty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Template name.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_NamePlaceholder {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_NamePlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Rename template.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_RenameTitle {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_RenameTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save current preset as template.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_Save {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_Save", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save template.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_SaveTitle {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_SaveTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Templates.
+        /// </summary>
+        public static string RGBKeyboardTemplatesControl_Title {
+            get {
+                return ResourceManager.GetString("RGBKeyboardTemplatesControl_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Rename.
         /// </summary>
         public static string Rename {

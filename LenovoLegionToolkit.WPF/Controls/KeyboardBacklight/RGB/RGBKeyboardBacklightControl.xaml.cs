@@ -42,6 +42,9 @@ public partial class RGBKeyboardBacklightControl
         SizeChanged += RGBKeyboardBacklightControl_SizeChanged;
         Unloaded += RGBKeyboardBacklightControl_Unloaded;
 
+        _templatesControl.GetCurrentSettings = GetCurrentSettingsAsync;
+        _templatesControl.ApplySettings = ApplySettingsAsync;
+
         MessagingCenter.Subscribe<RGBKeyboardBacklightChangedMessage>(this, () => Dispatcher.InvokeTask(async () =>
         {
             if (!IsVisible)
@@ -122,6 +125,7 @@ public partial class RGBKeyboardBacklightControl
         if (vantageStatus == SoftwareStatus.Enabled)
         {
             _vantageWarningInfoBar.IsOpen = true;
+            _templatesControl.SetPresetActive(false);
 
             foreach (var presetButton in PresetButtons)
                 presetButton.IsEnabled = false;
@@ -146,6 +150,8 @@ public partial class RGBKeyboardBacklightControl
         }
 
         var state = await _controller.GetStateAsync();
+
+        _templatesControl.SetPresetActive(state.SelectedPreset != RGBKeyboardBacklightPreset.Off);
 
         foreach (var presetButton in PresetButtons)
         {
@@ -250,6 +256,28 @@ public partial class RGBKeyboardBacklightControl
         presets[selectedPreset] = new(effect, speed, brightness, colors[0], colors[1], colors[2], colors[3]);
 
         await _controller.SetStateAsync(new(selectedPreset, presets));
+    }
+
+    private async Task<RGBKeyboardBacklightBacklightPresetDescription?> GetCurrentSettingsAsync()
+    {
+        var state = await _controller.GetStateAsync();
+
+        if (state.SelectedPreset == RGBKeyboardBacklightPreset.Off)
+            return null;
+
+        return state.Presets.GetValueOrDefault(state.SelectedPreset, RGBKeyboardBacklightBacklightPresetDescription.Default);
+    }
+
+    private async Task ApplySettingsAsync(RGBKeyboardBacklightBacklightPresetDescription settings)
+    {
+        var state = await _controller.GetStateAsync();
+
+        if (state.SelectedPreset == RGBKeyboardBacklightPreset.Off)
+            return;
+
+        state.Presets[state.SelectedPreset] = settings;
+        await _controller.SetStateAsync(new(state.SelectedPreset, state.Presets));
+        await RefreshAsync();
     }
 
     private void Expand()

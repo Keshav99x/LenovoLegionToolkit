@@ -49,6 +49,7 @@ public class IoCModule : Module
         builder.Register<IntegrationsSettings>();
         builder.Register<PackageDownloaderSettings>();
         builder.Register<RGBKeyboardSettings>();
+        builder.Register<RGBKeyboardTemplateSettings>();
         builder.Register<SpectrumKeyboardSettings>();
         builder.Register<SunriseSunsetSettings>();
         builder.Register<UpdateSettings>();

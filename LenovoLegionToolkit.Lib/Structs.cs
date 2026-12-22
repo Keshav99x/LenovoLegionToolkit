@@ -953,6 +953,13 @@ public readonly struct RGBKeyboardBacklightBacklightPresetDescription(
 }
 
 [method: JsonConstructor]
+public class RGBKeyboardTemplate(string name, RGBKeyboardBacklightBacklightPresetDescription settings)
+{
+    public string Name { get; set; } = name;
+
+    public RGBKeyboardBacklightBacklightPresetDescription Settings { get; } = settings;
+}
+
 public readonly struct RGBKeyboardBacklightState(
     RGBKeyboardBacklightPreset selectedPreset,
     Dictionary<RGBKeyboardBacklightPreset, RGBKeyboardBacklightBacklightPresetDescription> presets)

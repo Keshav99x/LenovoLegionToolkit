@@ -242,6 +242,13 @@
             <controls:ColorPickerControl x:Name="_zone4ColorPicker" ColorChangedDelayed="CardControl_Changed" />
         </custom:CardControl>
 
+        <rgb:RGBKeyboardTemplatesControl
+            x:Name="_templatesControl"
+            Grid.Row="9"
+            Grid.Column="0"
+            Grid.ColumnSpan="4"
+            Margin="0,24,8,0" />
+
     </Grid>
 
 </controls:AbstractRefreshingControl>
