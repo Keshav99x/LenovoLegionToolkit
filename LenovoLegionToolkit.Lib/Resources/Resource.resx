@@ -488,6 +488,12 @@
   <data name="RGBKeyboardBacklightEffect_Breath" xml:space="preserve">
     <value>Breath</value>
   </data>
+  <data name="RGBKeyboardBacklightEffect_ContinuousWaveLeft" xml:space="preserve">
+    <value>Continuous Wave Left</value>
+  </data>
+  <data name="RGBKeyboardBacklightEffect_ContinuousWaveRight" xml:space="preserve">
+    <value>Continuous Wave Right</value>
+  </data>
   <data name="RGBKeyboardBacklightEffect_Smooth" xml:space="preserve">
     <value>Smooth</value>
   </data>

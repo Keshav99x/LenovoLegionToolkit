@@ -1132,6 +1132,24 @@ namespace LenovoLegionToolkit.Lib.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Continuous Wave Left.
+        /// </summary>
+        public static string RGBKeyboardBacklightEffect_ContinuousWaveLeft {
+            get {
+                return ResourceManager.GetString("RGBKeyboardBacklightEffect_ContinuousWaveLeft", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Continuous Wave Right.
+        /// </summary>
+        public static string RGBKeyboardBacklightEffect_ContinuousWaveRight {
+            get {
+                return ResourceManager.GetString("RGBKeyboardBacklightEffect_ContinuousWaveRight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Smooth.
         /// </summary>
         public static string RGBKeyboardBacklightEffect_Smooth {

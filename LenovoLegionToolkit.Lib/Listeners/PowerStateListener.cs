@@ -107,6 +107,9 @@ public sealed class PowerStateListener : IListener<PowerStateListener.ChangedEve
 
             if (powerStateEvent is PowerStateEvent.Unknown) return;
 
+            if (powerStateEvent is PowerStateEvent.Suspend)
+                _rgbController.SuspendAnimation();
+
             await ProcessPowerEventAsync(powerStateEvent).ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -147,6 +150,21 @@ public sealed class PowerStateListener : IListener<PowerStateListener.ChangedEve
         };
 
         if (powerStateEvent == PowerStateEvent.Unknown) return;
+
+        // Handled for every machine, ahead of the Always On AC check below.
+        if (powerStateEvent is PowerStateEvent.Suspend)
+            _rgbController.SuspendAnimation();
+        else if (powerStateEvent is PowerStateEvent.Resume)
+        {
+            try
+            {
+                await _rgbController.ResumeAnimationAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Log.Instance.Trace($"Couldn't resume keyboard animation.", ex);
+            }
+        }
 
         var mi = await Compatibility.GetMachineInformationAsync().ConfigureAwait(false);
         if (!mi.Properties.SupportsAlwaysOnAc.status)

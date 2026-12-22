@@ -392,6 +392,7 @@ public partial class App
 
     private void Application_Exit(object sender, ExitEventArgs e)
     {
+        IoCContainer.TryResolve<RGBKeyboardBacklightController>()?.ShutdownAnimation();
         _singleInstanceMutex?.Close();
     }
 
@@ -461,6 +462,8 @@ public partial class App
 
     private void ExecuteShutdownLogic()
     {
+        IoCContainer.TryResolve<RGBKeyboardBacklightController>()?.ShutdownAnimation();
+
         var overclockController = IoCContainer.Resolve<AmdOverclockingController>();
 
         var cleanInfo = new ShutdownInfo

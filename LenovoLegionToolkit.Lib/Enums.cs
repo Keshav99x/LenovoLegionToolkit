@@ -746,7 +746,11 @@ public enum RGBKeyboardBacklightEffect
     [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightEffect_WaveRTL")]
     WaveRTL,
     [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightEffect_WaveLTR")]
-    WaveLTR
+    WaveLTR,
+    [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightEffect_ContinuousWaveRight")]
+    ContinuousWaveRight,
+    [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightEffect_ContinuousWaveLeft")]
+    ContinuousWaveLeft
 }
 
 public enum RGBKeyboardBacklightPreset

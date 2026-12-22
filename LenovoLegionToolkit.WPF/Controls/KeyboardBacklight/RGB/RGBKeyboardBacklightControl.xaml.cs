@@ -10,6 +10,7 @@ using LenovoLegionToolkit.Lib.Listeners;
 using LenovoLegionToolkit.Lib.Messaging;
 using LenovoLegionToolkit.Lib.Messaging.Messages;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
+using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.WPF.Extensions;
 using Wpf.Ui.Common;
 using Wpf.Ui.Controls;
@@ -250,7 +251,8 @@ public partial class RGBKeyboardBacklightControl
         var preset = state.Presets.GetValueOrDefault(state.SelectedPreset, RGBKeyboardBacklightBacklightPresetDescription.Default);
 
         var speedEnabled = preset.Effect is not RGBKeyboardBacklightEffect.Static;
-        var zonesEnabled = preset.Effect is RGBKeyboardBacklightEffect.Static or RGBKeyboardBacklightEffect.Breath;
+        var zonesEnabled = preset.Effect is RGBKeyboardBacklightEffect.Static or RGBKeyboardBacklightEffect.Breath
+                           || preset.Effect.IsContinuousWave();
 
         _brightnessControl.SetItems(Enum.GetValues<RGBKeyboardBacklightBrightness>(), preset.Brightness, v => v.GetDisplayName());
         _effectControl.SetItems(Enum.GetValues<RGBKeyboardBacklightEffect>(), preset.Effect, v => v.GetDisplayName());
@@ -301,13 +303,27 @@ public partial class RGBKeyboardBacklightControl
         if (selectedPreset == RGBKeyboardBacklightPreset.Off)
             return;
 
-        presets[selectedPreset] = new(_effectControl.SelectedItem,
-            _speedControl.SelectedItem,
-            _brightnessControl.SelectedItem,
+        var effect = _effectControl.SelectedItem;
+        RGBColor[] colors =
+        [
             _zone1ColorPicker.SelectedColor.ToRGBColor(),
             _zone2ColorPicker.SelectedColor.ToRGBColor(),
             _zone3ColorPicker.SelectedColor.ToRGBColor(),
-            _zone4ColorPicker.SelectedColor.ToRGBColor());
+            _zone4ColorPicker.SelectedColor.ToRGBColor()
+        ];
+
+        // Switching to Continuous Wave starts from its default palette, which the zone pickers can then change.
+        var previousEffect = presets.GetValueOrDefault(selectedPreset, RGBKeyboardBacklightBacklightPresetDescription.Default).Effect;
+        if (effect.IsContinuousWave() && !previousEffect.IsContinuousWave())
+            colors = RGBKeyboardContinuousWave.DefaultPalette;
+
+        presets[selectedPreset] = new(effect,
+            _speedControl.SelectedItem,
+            _brightnessControl.SelectedItem,
+            colors[0],
+            colors[1],
+            colors[2],
+            colors[3]);
 
         await _controller.SetStateAsync(new(selectedPreset, presets));
     }

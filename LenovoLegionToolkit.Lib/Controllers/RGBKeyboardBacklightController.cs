@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Settings;
@@ -16,6 +18,11 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
 {
     private static readonly AsyncLock LogicLock = new();
     private readonly RGBDeviceFactory _deviceFactory = new();
+
+    // Guards the device itself. The animation loop takes only this lock, never LogicLock.
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private CancellationTokenSource? _animationCancellation;
+    private volatile bool _animationSuspended;
 
     public bool ForceDisable
     {
@@ -46,6 +53,12 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
     {
         using (await LogicLock.LockAsync().ConfigureAwait(false))
         {
+            // Releasing ownership must stop frames, even if one of the checks below throws.
+            if (!enable)
+            {
+                await StopAnimationAndWaitForWriteAsync().ConfigureAwait(false);
+            }
+
             try
             {
 #if !MOCK_RGB
@@ -97,20 +110,7 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
             settings.Store.State = state;
             settings.SynchronizeStore();
 
-            var selectedPreset = state.SelectedPreset;
-
-            LENOVO_RGB_KEYBOARD_STATE str;
-            if (selectedPreset == RGBKeyboardBacklightPreset.Off)
-            {
-                str = CreateOffState();
-            }
-            else
-            {
-                var presetDescription = state.Presets.GetValueOrDefault(selectedPreset, RGBKeyboardBacklightBacklightPresetDescription.Default);
-                str = Convert(presetDescription);
-            }
-
-            await SendToDevice(str).ConfigureAwait(false);
+            await ApplyAsync(state.SelectedPreset, state.Presets).ConfigureAwait(false);
         }
     }
 
@@ -130,18 +130,7 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
             settings.Store.State = new(preset, presets);
             settings.SynchronizeStore();
 
-            LENOVO_RGB_KEYBOARD_STATE str;
-            if (preset == RGBKeyboardBacklightPreset.Off)
-            {
-                str = CreateOffState();
-            }
-            else
-            {
-                var presetDescription = state.Presets.GetValueOrDefault(preset, RGBKeyboardBacklightBacklightPresetDescription.Default);
-                str = Convert(presetDescription);
-            }
-
-            await SendToDevice(str).ConfigureAwait(false);
+            await ApplyAsync(preset, presets).ConfigureAwait(false);
         }
     }
 
@@ -163,18 +152,7 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
             settings.Store.State = new(newPreset, presets);
             settings.SynchronizeStore();
 
-            LENOVO_RGB_KEYBOARD_STATE str;
-            if (newPreset == RGBKeyboardBacklightPreset.Off)
-            {
-                str = CreateOffState();
-            }
-            else
-            {
-                var presetDescription = state.Presets.GetValueOrDefault(newPreset, RGBKeyboardBacklightBacklightPresetDescription.Default);
-                str = Convert(presetDescription);
-            }
-
-            await SendToDevice(str).ConfigureAwait(false);
+            await ApplyAsync(newPreset, presets).ConfigureAwait(false);
 
             return newPreset;
         }
@@ -189,20 +167,122 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
         await ThrowIfVantageEnabled().ConfigureAwait(false);
 
         var state = settings.Store.State;
-        var preset = state.SelectedPreset;
+        await ApplyAsync(state.SelectedPreset, state.Presets).ConfigureAwait(false);
+    }
 
-        LENOVO_RGB_KEYBOARD_STATE str;
+    /// <summary>Stops frame writes before the system suspends. <see cref="ResumeAnimationAsync"/> restarts them.</summary>
+    public void SuspendAnimation()
+    {
+        if (StopAnimation())
+        {
+            _animationSuspended = true;
+        }
+    }
+
+    public async Task ResumeAnimationAsync()
+    {
+        if (!_animationSuspended)
+        {
+            return;
+        }
+
+        await SetLightControlOwnerAsync(true, true).ConfigureAwait(false);
+    }
+
+    /// <summary>Stops frame writes on exit, leaving the last frame on the keyboard.</summary>
+    public void ShutdownAnimation() => StopAnimation();
+
+    private async Task ApplyAsync(RGBKeyboardBacklightPreset preset, Dictionary<RGBKeyboardBacklightPreset, RGBKeyboardBacklightBacklightPresetDescription> presets)
+    {
+        await StopAnimationAndWaitForWriteAsync().ConfigureAwait(false);
+        _animationSuspended = false;
+
         if (preset == RGBKeyboardBacklightPreset.Off)
         {
-            str = CreateOffState();
-        }
-        else
-        {
-            var presetDescription = state.Presets.GetValueOrDefault(preset, RGBKeyboardBacklightBacklightPresetDescription.Default);
-            str = Convert(presetDescription);
+            await SendToDevice(CreateOffState()).ConfigureAwait(false);
+            return;
         }
 
-        await SendToDevice(str).ConfigureAwait(false);
+        var description = presets.GetValueOrDefault(preset, RGBKeyboardBacklightBacklightPresetDescription.Default);
+        if (!description.Effect.IsContinuousWave())
+        {
+            await SendToDevice(Convert(description)).ConfigureAwait(false);
+            return;
+        }
+
+        // The first frame is written here so that device errors reach the caller.
+        await SendToDevice(CreateFrame(description, TimeSpan.Zero)).ConfigureAwait(false);
+
+        var cancellation = new CancellationTokenSource();
+        _animationCancellation = cancellation;
+        var token = cancellation.Token;
+        _ = Task.Run(() => AnimateAsync(description, token));
+    }
+
+    private bool StopAnimation()
+    {
+        var cancellation = Interlocked.Exchange(ref _animationCancellation, null);
+        cancellation?.Cancel();
+        return cancellation is not null;
+    }
+
+    private async Task StopAnimationAndWaitForWriteAsync()
+    {
+        StopAnimation();
+
+        // A frame that is already being written finishes before anything else is sent.
+        await _writeLock.WaitAsync().ConfigureAwait(false);
+        _writeLock.Release();
+    }
+
+    private async Task AnimateAsync(RGBKeyboardBacklightBacklightPresetDescription description, CancellationToken token)
+    {
+        const int maxFailures = 5;
+        var vantageCheckInterval = TimeSpan.FromSeconds(5);
+
+        var stopwatch = Stopwatch.StartNew();
+        var lastVantageCheck = TimeSpan.Zero;
+        var failures = 0;
+
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(RGBKeyboardContinuousWave.FrameInterval, token).ConfigureAwait(false);
+
+                if (stopwatch.Elapsed - lastVantageCheck >= vantageCheckInterval)
+                {
+                    lastVantageCheck = stopwatch.Elapsed;
+                    if (await vantageDisabler.GetStatusAsync().ConfigureAwait(false) == SoftwareStatus.Enabled)
+                    {
+                        Log.Instance.Trace($"Stopping Continuous Wave, Vantage is enabled.");
+                        return;
+                    }
+                }
+
+                await SendToDevice(CreateFrame(description, stopwatch.Elapsed), token).ConfigureAwait(false);
+                failures = 0;
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (++failures >= maxFailures)
+                {
+                    Log.Instance.Trace($"Stopping Continuous Wave after {failures} failed frames.", ex);
+                    return;
+                }
+            }
+        }
+    }
+
+    private static LENOVO_RGB_KEYBOARD_STATE CreateFrame(RGBKeyboardBacklightBacklightPresetDescription preset, TimeSpan elapsed)
+    {
+        var zones = RGBKeyboardContinuousWave.GetFrame(preset, elapsed);
+
+        return Convert(new(RGBKeyboardBacklightEffect.Static, preset.Speed, preset.Brightness, zones[0], zones[1], zones[2], zones[3]));
     }
 
     private async Task<SafeFileHandle> GetHandleOrThrow()
@@ -218,21 +298,29 @@ public class RGBKeyboardBacklightController(RGBKeyboardSettings settings, Vantag
             throw new InvalidOperationException("Can't manage RGB keyboard with Vantage enabled");
     }
 
-    private async Task SendToDevice(LENOVO_RGB_KEYBOARD_STATE str)
+    private async Task SendToDevice(LENOVO_RGB_KEYBOARD_STATE str, CancellationToken token = default)
     {
-#if !MOCK_RGB
-        var handle = await GetHandleOrThrow().ConfigureAwait(false);
-
-        var success = await Task.Run(() => HidUtils.SetFeature(handle, str)).ConfigureAwait(false);
-
-        if (!success)
+        await _writeLock.WaitAsync(token).ConfigureAwait(false);
+        try
         {
-            _deviceFactory.Dispose();
-            throw new InvalidOperationException("Failed to send data to device");
-        }
-#else
-        await Task.CompletedTask;
+            token.ThrowIfCancellationRequested();
+
+#if !MOCK_RGB
+            var handle = await GetHandleOrThrow().ConfigureAwait(false);
+
+            var success = await Task.Run(() => HidUtils.SetFeature(handle, str)).ConfigureAwait(false);
+
+            if (!success)
+            {
+                _deviceFactory.Dispose();
+                throw new InvalidOperationException("Failed to send data to device");
+            }
 #endif
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
 
     private static LENOVO_RGB_KEYBOARD_STATE CreateOffState()
