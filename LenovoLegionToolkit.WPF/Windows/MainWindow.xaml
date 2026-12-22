@@ -28,14 +28,12 @@
         </Grid.RowDefinitions>
 
         <Rectangle
+            x:Name="_backgroundRectangle"
             Grid.RowSpan="8"
             IsHitTestVisible="False">
             <Rectangle.Fill>
                 <ImageBrush x:Name="_backgroundImage" />
             </Rectangle.Fill>
-            <Rectangle.Effect>
-                <BlurEffect x:Name="_backgroundBlurEffect" Radius="0" KernelType="Gaussian" />
-            </Rectangle.Effect>
         </Rectangle>
 
         <Rectangle

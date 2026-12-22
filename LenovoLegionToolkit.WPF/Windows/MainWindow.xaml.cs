@@ -11,6 +11,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using Microsoft.Xaml.Behaviors.Core;
@@ -63,6 +64,7 @@ public partial class MainWindow
     private bool _windowSizeLocked;
 
     private string? _cachedBackgroundImagePath;
+    private readonly BlurEffect _backgroundBlurEffect = new() { KernelType = KernelType.Gaussian };
     private BitmapImage? _cachedBackgroundImage;
 
     public bool TrayTooltipEnabled { get; init; } = true;
@@ -700,7 +702,9 @@ public partial class MainWindow
 
     public void SetBackgroundBlur(int radius)
     {
+        // An effect costs a full window pass on every frame, even at radius 0, so only attach it when it blurs.
         _backgroundBlurEffect.Radius = radius;
+        _backgroundRectangle.Effect = radius > 0 ? _backgroundBlurEffect : null;
     }
 
     public void SetBackgroundStretch(BackgroundImageStretchMode stretch)

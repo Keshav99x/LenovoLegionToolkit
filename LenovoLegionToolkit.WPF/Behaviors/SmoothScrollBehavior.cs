@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -40,10 +39,14 @@ public static class SmoothScrollBehavior
             var data = new ScrollViewerScrollData(scrollViewer);
             SetScrollData(scrollViewer, data);
             scrollViewer.PreviewMouseWheel += ScrollViewer_PreviewMouseWheel;
+            scrollViewer.PreviewMouseDown += ScrollViewer_UserTookOver;
+            scrollViewer.PreviewKeyDown += ScrollViewer_UserTookOver;
         }
         else
         {
             scrollViewer.PreviewMouseWheel -= ScrollViewer_PreviewMouseWheel;
+            scrollViewer.PreviewMouseDown -= ScrollViewer_UserTookOver;
+            scrollViewer.PreviewKeyDown -= ScrollViewer_UserTookOver;
             var data = GetScrollData(scrollViewer);
             if (data != null)
             {
@@ -51,6 +54,12 @@ public static class SmoothScrollBehavior
                 SetScrollData(scrollViewer, null!);
             }
         }
+    }
+
+    private static void ScrollViewer_UserTookOver(object sender, RoutedEventArgs e)
+    {
+        if (sender is ScrollViewer scrollViewer)
+            GetScrollData(scrollViewer)?.Stop();
     }
 
     private static void ScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -88,11 +97,16 @@ public static class SmoothScrollBehavior
 
     private class ScrollViewerScrollData
     {
+        // How quickly the view catches up with the wheel. At 22 one notch is done in about a third of a second.
+        private const double Stiffness = 22.0;
+        private const double MaxFrameSeconds = 0.05;
+
         private readonly ScrollViewer _scrollViewer;
         private double _targetOffset;
+        private double _position;
+        private double _velocity;
+        private TimeSpan _lastFrameTime;
         private bool _isHooked;
-        private readonly Stopwatch _stopwatch = new();
-        private double _lastTickSeconds;
 
         public ScrollViewerScrollData(ScrollViewer scrollViewer)
         {
@@ -103,16 +117,18 @@ public static class SmoothScrollBehavior
         {
             if (!_isHooked)
             {
-                _targetOffset = _scrollViewer.VerticalOffset;
-                _stopwatch.Restart();
-                _lastTickSeconds = 0;
+                _position = _targetOffset = _scrollViewer.VerticalOffset;
+                _velocity = 0;
+                _lastFrameTime = TimeSpan.Zero;
+            }
+            else if (Math.Sign(-delta) != Math.Sign(_targetOffset - _position))
+            {
+                // Turning the wheel back responds at once instead of finishing the old direction first.
+                _targetOffset = _position;
+                _velocity = 0;
             }
 
-            _targetOffset -= delta;
-
-            if (_targetOffset < 0) _targetOffset = 0;
-            double maxScroll = _scrollViewer.ScrollableHeight;
-            if (_targetOffset > maxScroll) _targetOffset = maxScroll;
+            _targetOffset = Math.Clamp(_targetOffset - delta, 0, _scrollViewer.ScrollableHeight);
 
             Start();
         }
@@ -123,7 +139,6 @@ public static class SmoothScrollBehavior
             {
                 CompositionTarget.Rendering -= OnRendering;
                 _isHooked = false;
-                _stopwatch.Stop();
             }
         }
 
@@ -138,28 +153,34 @@ public static class SmoothScrollBehavior
 
         private void OnRendering(object? sender, EventArgs e)
         {
-            double currentTick = _stopwatch.Elapsed.TotalSeconds;
-            double dt = currentTick - _lastTickSeconds;
-            _lastTickSeconds = currentTick;
+            // Time steps follow the time each frame is rendered for, and a frame raised twice is skipped.
+            var frameTime = ((RenderingEventArgs)e).RenderingTime;
+            if (frameTime == _lastFrameTime)
+                return;
 
-            if (dt > 0.1) dt = 0.1;
-            if (dt <= 0) return;
+            var previousFrameTime = _lastFrameTime;
+            _lastFrameTime = frameTime;
+            if (previousFrameTime == TimeSpan.Zero)
+                return;
 
-            double currentOffset = _scrollViewer.VerticalOffset;
-            double diff = _targetOffset - currentOffset;
+            var dt = Math.Min((frameTime - previousFrameTime).TotalSeconds, MaxFrameSeconds);
 
-            if (Math.Abs(diff) < 0.2)
+            // Critically damped spring: speed changes gradually, so separate wheel notches blend into one motion.
+            // The position is tracked here because VerticalOffset only updates after the next layout pass.
+            var distance = _position - _targetOffset;
+            var decay = Math.Exp(-Stiffness * dt);
+            var impulse = (_velocity + Stiffness * distance) * dt;
+            _velocity = (_velocity - Stiffness * impulse) * decay;
+            _position = _targetOffset + (distance + impulse) * decay;
+
+            if (Math.Abs(_position - _targetOffset) < 0.5 && Math.Abs(_velocity) < 10)
             {
                 _scrollViewer.ScrollToVerticalOffset(_targetOffset);
                 Stop();
                 return;
             }
 
-            double speed = 15.0;
-            double lerpFactor = 1.0 - Math.Exp(-speed * dt);
-
-            double newOffset = currentOffset + diff * lerpFactor;
-            _scrollViewer.ScrollToVerticalOffset(newOffset);
+            _scrollViewer.ScrollToVerticalOffset(_position);
         }
     }
 }
