@@ -764,7 +764,11 @@ public enum RGBKeyboardBacklightPreset
     [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightPreset_Three")]
     Three = 2,
     [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightPreset_Four")]
-    Four = 3
+    Four = 3,
+    [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightPreset_Five")]
+    Five = 4,
+    [Display(ResourceType = typeof(Resource), Name = "RGBKeyboardBacklightPreset_Six")]
+    Six = 5
 }
 
 public enum RGBKeyboardBacklightSpeed

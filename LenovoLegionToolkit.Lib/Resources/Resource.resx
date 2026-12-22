@@ -506,6 +506,12 @@
   <data name="RGBKeyboardBacklightEffect_WaveRTL" xml:space="preserve">
     <value>Wave Right</value>
   </data>
+  <data name="RGBKeyboardBacklightPreset_Five" xml:space="preserve">
+    <value>Preset 5</value>
+  </data>
+  <data name="RGBKeyboardBacklightPreset_Six" xml:space="preserve">
+    <value>Preset 6</value>
+  </data>
   <data name="RGBKeyboardBacklightPreset_Four" xml:space="preserve">
     <value>Preset 4</value>
   </data>

@@ -8,6 +8,8 @@ public static class RGBKeyboardBacklightPresetExtensions
         RGBKeyboardBacklightPreset.One => RGBKeyboardBacklightPreset.Two,
         RGBKeyboardBacklightPreset.Two => RGBKeyboardBacklightPreset.Three,
         RGBKeyboardBacklightPreset.Three => RGBKeyboardBacklightPreset.Four,
+        RGBKeyboardBacklightPreset.Four => RGBKeyboardBacklightPreset.Five,
+        RGBKeyboardBacklightPreset.Five => RGBKeyboardBacklightPreset.Six,
         _ => RGBKeyboardBacklightPreset.Off,
     };
 }

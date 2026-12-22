@@ -21,7 +21,7 @@ namespace LenovoLegionToolkit.WPF.Controls.KeyboardBacklight.RGB;
 
 public partial class RGBKeyboardBacklightControl
 {
-    private Button[] PresetButtons => [_offPresetButton, _preset1Button, _preset2Button, _preset3Button, _preset4Button];
+    private Button[] PresetButtons => [_offPresetButton, _preset1Button, _preset2Button, _preset3Button, _preset4Button, _preset5Button, _preset6Button];
 
     private ColorPickerControl[] Zones => [_zone1ColorPicker, _zone2ColorPicker, _zone3ColorPicker, _zone4ColorPicker];
 
@@ -29,12 +29,6 @@ public partial class RGBKeyboardBacklightControl
     private readonly RGBKeyboardBacklightListener _listener = IoCContainer.Resolve<RGBKeyboardBacklightListener>();
     private readonly VantageDisabler _vantageDisabler = IoCContainer.Resolve<VantageDisabler>();
 
-
-    private RGBColor[]? _pendingZoneColors;
-    private RGBKeyboardBacklightEffect? _pendingEffect;
-    private RGBKeyboardBacklightSpeed? _pendingSpeed;
-    private RGBKeyboardBacklightBrightness? _pendingBrightness;
-    private bool _hasPendingChanges;
 
     protected override bool DisablesWhileRefreshing => false;
 
@@ -68,29 +62,13 @@ public partial class RGBKeyboardBacklightControl
 
 
 
-    private void UpdateApplyButtonState()
-    {
-        _applyButton.IsEnabled = _hasPendingChanges;
-    }
-
     private void Listener_Changed(object? sender, EventArgs e) => Dispatcher.Invoke(async () =>
     {
         if (!IsLoaded || !IsVisible)
             return;
 
-        ClearPendingChanges();
         await RefreshAsync();
     });
-
-    private void ClearPendingChanges()
-    {
-        _pendingZoneColors = null;
-        _pendingEffect = null;
-        _pendingSpeed = null;
-        _pendingBrightness = null;
-        _hasPendingChanges = false;
-        UpdateApplyButtonState();
-    }
 
     private void RGBKeyboardBacklightControl_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -108,8 +86,6 @@ public partial class RGBKeyboardBacklightControl
         if (sender is not Button presetButton || presetButton.Appearance == ControlAppearance.Primary)
             return;
 
-        ClearPendingChanges();
-
         var selectedPreset = (RGBKeyboardBacklightPreset)presetButton.Tag;
         var state = await _controller.GetStateAsync();
         await _controller.SetStateAsync(new(selectedPreset, state.Presets));
@@ -125,57 +101,15 @@ public partial class RGBKeyboardBacklightControl
         foreach (var zone in Zones)
             zone.SelectedColor = pickerControl.SelectedColor;
 
-        UpdatePendingZoneColors();
-
-    }
-
-    private async void ApplyButton_Click(object sender, RoutedEventArgs e)
-    {
-        await CommitChangesAsync();
-    }
-
-    private async Task CommitChangesAsync()
-    {
-        if (!_hasPendingChanges)
-            return;
-
         await SaveState();
         await RefreshAsync();
-        ClearPendingChanges();
     }
 
-    private void CardControl_Changed(object? sender, EventArgs e)
+    private async void CardControl_Changed(object? sender, EventArgs e)
     {
-        UpdatePendingState();
-
+        await SaveState();
+        await RefreshAsync();
     }
-
-    private void UpdatePendingState()
-    {
-        UpdatePendingZoneColors();
-
-        _pendingEffect = _effectControl.SelectedItem;
-        _pendingSpeed = _speedControl.SelectedItem;
-        _pendingBrightness = _brightnessControl.SelectedItem;
-        _hasPendingChanges = true;
-
-        UpdateApplyButtonState();
-    }
-
-    private void UpdatePendingZoneColors()
-    {
-        _pendingZoneColors =
-        [
-            _zone1ColorPicker.SelectedColor.ToRGBColor(),
-            _zone2ColorPicker.SelectedColor.ToRGBColor(),
-            _zone3ColorPicker.SelectedColor.ToRGBColor(),
-            _zone4ColorPicker.SelectedColor.ToRGBColor()
-        ];
-        _hasPendingChanges = true;
-        UpdateApplyButtonState();
-    }
-
-
 
     protected override async Task OnRefreshAsync()
     {
@@ -205,8 +139,6 @@ public partial class RGBKeyboardBacklightControl
             _zone2Control.IsEnabled = false;
             _zone3Control.IsEnabled = false;
             _zone4Control.IsEnabled = false;
-
-            _applyButton.IsEnabled = false;
 
             Visibility = Visibility.Visible;
 
@@ -243,8 +175,6 @@ public partial class RGBKeyboardBacklightControl
             _zone3Control.IsEnabled = false;
             _zone4Control.IsEnabled = false;
 
-            _applyButton.IsEnabled = false;
-
             return;
         }
 
@@ -259,13 +189,13 @@ public partial class RGBKeyboardBacklightControl
         if (speedEnabled)
             _speedControl.SetItems(Enum.GetValues<RGBKeyboardBacklightSpeed>(), preset.Speed, v => v.GetDisplayName());
 
+        _zone1ColorPicker.SelectedColor = preset.Zone1.ToColor();
+        _zone2ColorPicker.SelectedColor = preset.Zone2.ToColor();
+        _zone3ColorPicker.SelectedColor = preset.Zone3.ToColor();
+        _zone4ColorPicker.SelectedColor = preset.Zone4.ToColor();
+
         if (zonesEnabled)
         {
-            _zone1ColorPicker.SelectedColor = preset.Zone1.ToColor();
-            _zone2ColorPicker.SelectedColor = preset.Zone2.ToColor();
-            _zone3ColorPicker.SelectedColor = preset.Zone3.ToColor();
-            _zone4ColorPicker.SelectedColor = preset.Zone4.ToColor();
-
             _zone1ColorPicker.Visibility = Visibility.Visible;
             _zone2ColorPicker.Visibility = Visibility.Visible;
             _zone3ColorPicker.Visibility = Visibility.Visible;
@@ -287,23 +217,15 @@ public partial class RGBKeyboardBacklightControl
         _zone2Control.IsEnabled = zonesEnabled;
         _zone3Control.IsEnabled = zonesEnabled;
         _zone4Control.IsEnabled = zonesEnabled;
-
-        UpdateApplyButtonState();
     }
 
     protected override void OnFinishedLoading() { }
 
     private async Task SaveState()
     {
-        var state = await _controller.GetStateAsync();
-
-        var selectedPreset = state.SelectedPreset;
-        var presets = state.Presets;
-
-        if (selectedPreset == RGBKeyboardBacklightPreset.Off)
-            return;
-
         var effect = _effectControl.SelectedItem;
+        var speed = _speedControl.SelectedItem;
+        var brightness = _brightnessControl.SelectedItem;
         RGBColor[] colors =
         [
             _zone1ColorPicker.SelectedColor.ToRGBColor(),
@@ -312,18 +234,20 @@ public partial class RGBKeyboardBacklightControl
             _zone4ColorPicker.SelectedColor.ToRGBColor()
         ];
 
+        var state = await _controller.GetStateAsync();
+
+        var selectedPreset = state.SelectedPreset;
+        var presets = state.Presets;
+
+        if (selectedPreset == RGBKeyboardBacklightPreset.Off)
+            return;
+
         // Switching to Continuous Wave starts from its default palette, which the zone pickers can then change.
         var previousEffect = presets.GetValueOrDefault(selectedPreset, RGBKeyboardBacklightBacklightPresetDescription.Default).Effect;
         if (effect.IsContinuousWave() && !previousEffect.IsContinuousWave())
             colors = RGBKeyboardContinuousWave.DefaultPalette;
 
-        presets[selectedPreset] = new(effect,
-            _speedControl.SelectedItem,
-            _brightnessControl.SelectedItem,
-            colors[0],
-            colors[1],
-            colors[2],
-            colors[3]);
+        presets[selectedPreset] = new(effect, speed, brightness, colors[0], colors[1], colors[2], colors[3]);
 
         await _controller.SetStateAsync(new(selectedPreset, presets));
     }

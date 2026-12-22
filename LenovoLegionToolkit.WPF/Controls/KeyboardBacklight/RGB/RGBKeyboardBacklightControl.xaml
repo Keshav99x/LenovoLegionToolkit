@@ -67,6 +67,8 @@
                 <ColumnDefinition Width="*" SharedSizeGroup="A" />
                 <ColumnDefinition Width="*" SharedSizeGroup="A" />
                 <ColumnDefinition Width="*" SharedSizeGroup="A" />
+                <ColumnDefinition Width="*" SharedSizeGroup="A" />
+                <ColumnDefinition Width="*" SharedSizeGroup="A" />
             </Grid.ColumnDefinitions>
 
             <wpfui:Button
@@ -114,6 +116,24 @@
                 Click="PresetButton_Click"
                 Content="{x:Static resources:Resource.RGBKeyboardBacklightControl_Preset4}"
                 Tag="{x:Static lib:RGBKeyboardBacklightPreset.Four}" />
+            <wpfui:Button
+                x:Name="_preset5Button"
+                Grid.Column="5"
+                Height="36"
+                Margin="0,0,8,0"
+                HorizontalAlignment="Stretch"
+                Click="PresetButton_Click"
+                Content="{x:Static resources:Resource.RGBKeyboardBacklightControl_Preset5}"
+                Tag="{x:Static lib:RGBKeyboardBacklightPreset.Five}" />
+            <wpfui:Button
+                x:Name="_preset6Button"
+                Grid.Column="6"
+                Height="36"
+                Margin="0,0,8,0"
+                HorizontalAlignment="Stretch"
+                Click="PresetButton_Click"
+                Content="{x:Static resources:Resource.RGBKeyboardBacklightControl_Preset6}"
+                Tag="{x:Static lib:RGBKeyboardBacklightPreset.Six}" />
         </Grid>
 
         <rgb:RGBKeyboardBacklightBrightnessCardControl
@@ -221,19 +241,6 @@
             </custom:CardControl.ContextMenu>
             <controls:ColorPickerControl x:Name="_zone4ColorPicker" ColorChangedDelayed="CardControl_Changed" />
         </custom:CardControl>
-
-        <wpfui:Button
-            x:Name="_applyButton"
-            Grid.Row="9"
-            Grid.Column="0"
-            Grid.ColumnSpan="4"
-            Height="40"
-            Margin="0,16,8,0"
-            HorizontalAlignment="Stretch"
-            Appearance="Primary"
-            Click="ApplyButton_Click"
-            Content="{x:Static resources:Resource.Apply}"
-            IsEnabled="False" />
 
     </Grid>
 

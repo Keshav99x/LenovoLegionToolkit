@@ -1186,6 +1186,24 @@ namespace LenovoLegionToolkit.Lib.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Preset 5.
+        /// </summary>
+        public static string RGBKeyboardBacklightPreset_Five {
+            get {
+                return ResourceManager.GetString("RGBKeyboardBacklightPreset_Five", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Preset 6.
+        /// </summary>
+        public static string RGBKeyboardBacklightPreset_Six {
+            get {
+                return ResourceManager.GetString("RGBKeyboardBacklightPreset_Six", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Preset 4.
         /// </summary>
         public static string RGBKeyboardBacklightPreset_Four {
