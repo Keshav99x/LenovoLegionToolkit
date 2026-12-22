@@ -237,6 +237,7 @@ public partial class App
         var initTasks = new List<Task>
         {
             SafeInitAsync(LogSoftwareStatusAsync, "Software Status"),
+            SafeInitAsync(TurnOffLenovoHotkeysAsync, "Lenovo Hotkeys"),
             SafeInitAsync(InitPowerModeFeatureAsync, "Power Mode"),
             SafeInitAsync(InitITSModeFeatureAsync, "ITS Mode"),
             SafeInitAsync(InitBatteryFeatureAsync, "Battery Feature"),
@@ -362,7 +363,6 @@ public partial class App
         IoCContainer.Resolve<PortsBacklightFeature>().ForceDisable = AppFlags.Instance.ForceDisableLenovoLighting;
         IoCContainer.Resolve<IGPUModeFeature>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
         IoCContainer.Resolve<DGPUNotify>().ExperimentalGPUWorkingMode = AppFlags.Instance.ExperimentalGPUWorkingMode;
-        IoCContainer.Resolve<UpdateChecker>().Disable = AppFlags.Instance.DisableUpdateChecker;
     }
 
     private void HandleCriticalStartupError(Exception ex)
@@ -779,6 +779,23 @@ public partial class App
         Log.Instance.Trace($"LegionZone status: {await IoCContainer.Resolve<LegionZoneDisabler>().GetStatusAsync()}");
         Log.Instance.Trace($"FnKeys status: {await IoCContainer.Resolve<FnKeysDisabler>().GetStatusAsync()}");
         return true;
+    }
+
+    private static async Task<bool> TurnOffLenovoHotkeysAsync()
+    {
+        try
+        {
+            var disabler = IoCContainer.Resolve<FnKeysDisabler>();
+            if (await disabler.GetStatusAsync() == SoftwareStatus.Enabled)
+                await disabler.DisableAsync();
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Instance.Trace($"Couldn't turn off Lenovo Hotkeys.", ex);
+            return false;
+        }
     }
 
     private static async Task<bool> InitHybridModeAsync()

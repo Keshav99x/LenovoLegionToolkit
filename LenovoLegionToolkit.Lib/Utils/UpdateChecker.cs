@@ -41,7 +41,8 @@ public class UpdateChecker
     private Update[] _updates = [];
     public UpdateFromServer? UpdateFromServer;
 
-    public bool Disable { get; set; }
+    // This build never checks for or downloads app updates: an official release would replace its changes.
+    public bool Disable { get; } = true;
     public UpdateCheckStatus Status { get; set; }
 
     public UpdateChecker(HttpClientFactory httpClientFactory)
