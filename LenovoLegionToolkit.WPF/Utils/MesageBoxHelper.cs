@@ -125,6 +125,7 @@ public static class MessageBoxHelper
             messageBox.Close();
         };
         messageBox.Closing += (_, _) => { tcs.TrySetResult((false, false)); };
+        DimMainWindowWhileOpen(messageBox);
         messageBox.Show();
 
         return tcs.Task;
@@ -197,6 +198,7 @@ public static class MessageBoxHelper
             messageBox.Close();
         };
         messageBox.Closing += (_, _) => { tcs.TrySetResult(null); };
+        DimMainWindowWhileOpen(messageBox);
         messageBox.Show();
 
         textBox.Text = text ?? string.Empty;
@@ -206,6 +208,15 @@ public static class MessageBoxHelper
         FocusManager.SetFocusedElement(window, textBox);
 
         return tcs.Task;
+    }
+
+    private static void DimMainWindowWhileOpen(Window dialog)
+    {
+        if (Application.Current.MainWindow is not Windows.MainWindow mainWindow)
+            return;
+
+        mainWindow.SetDialogDim(true);
+        dialog.Closed += (_, _) => mainWindow.SetDialogDim(false);
     }
 
     private static Window GetWindow(DependencyObject dependencyObject)

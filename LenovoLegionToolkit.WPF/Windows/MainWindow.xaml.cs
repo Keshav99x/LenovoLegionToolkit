@@ -77,6 +77,13 @@ public partial class MainWindow
     {
         InitializeComponent();
 
+        if (Glass.IsActive)
+        {
+            WindowBackdropType = Wpf.Ui.Appearance.BackgroundType.Acrylic;
+            // The cards define the page on their own, and one blended layer less keeps scrolling fast.
+            _pageBorder.Background = null;
+        }
+
         Closing += MainWindow_Closing;
         Closed += MainWindow_Closed;
         IsVisibleChanged += MainWindow_IsVisibleChanged;
@@ -247,7 +254,13 @@ public partial class MainWindow
         _trayHelper = null;
     }
 
-    private void ThemeManager_ThemeApplied(object? sender, EventArgs e) => UpdateThemeToggle();
+    private void ThemeManager_ThemeApplied(object? sender, EventArgs e)
+    {
+        UpdateThemeToggle();
+
+        if (Glass.IsActive)
+            SetVisual();
+    }
 
     private void MainWindow_StateChanged(object? sender, EventArgs e)
     {
@@ -700,6 +713,21 @@ public partial class MainWindow
         _backgroundDimOverlay.Opacity = opacity;
     }
 
+    private int _openDialogCount;
+
+    /// <summary>Darkens the window while a dialog is open, so the dialog has the attention.</summary>
+    public void SetDialogDim(bool dialogOpened)
+    {
+        _openDialogCount = Math.Max(0, _openDialogCount + (dialogOpened ? 1 : -1));
+        var opacity = _openDialogCount > 0 ? 0.4 : 0;
+
+        _dialogDim.BeginAnimation(OpacityProperty, Motion.IsEnabled
+            ? new System.Windows.Media.Animation.DoubleAnimation(opacity, TimeSpan.FromMilliseconds(160))
+            : null);
+        if (!Motion.IsEnabled)
+            _dialogDim.Opacity = opacity;
+    }
+
     public void SetBackgroundBlur(int radius)
     {
         // An effect costs a full window pass on every frame, even at radius 0, so only attach it when it blurs.
@@ -736,6 +764,8 @@ public partial class MainWindow
                 _backgroundImage.ImageSource = null;
                 SetWindowOpacity(0);
                 SetBackgroundBlur(0);
+                if (Glass.IsActive)
+                    Glass.TintWindow(this);
             }
         }
         catch (Exception ex)

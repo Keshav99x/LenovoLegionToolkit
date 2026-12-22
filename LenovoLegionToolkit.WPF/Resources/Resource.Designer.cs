@@ -10155,6 +10155,24 @@ namespace LenovoLegionToolkit.WPF.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to See-through, blurred main window with glass cards. Replaces Window Backdrop while on. Stays off if Windows transparency is off or high contrast is on..
+        /// </summary>
+        public static string SettingsPage_LiquidGlass_Message {
+            get {
+                return ResourceManager.GetString("SettingsPage_LiquidGlass_Message", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Liquid Glass.
+        /// </summary>
+        public static string SettingsPage_LiquidGlass_Title {
+            get {
+                return ResourceManager.GetString("SettingsPage_LiquidGlass_Title", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Window Backdrop.
         /// </summary>
         public static string SettingsPage_WindowBackdropType_Title {

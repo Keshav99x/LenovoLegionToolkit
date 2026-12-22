@@ -83,6 +83,8 @@ public partial class SettingsAppearanceControl
             .ToArray();
 
         _backdropTypeComboBox.SetItems(array, _settings.Store.BackdropType, t => t.GetDisplayName());
+        _backdropTypeComboBox.IsEnabled = !Glass.IsActive;
+        _liquidGlassToggle.IsChecked = _settings.Store.LiquidGlass;
 
         if (!Displays.HasMultipleGpus())
         {
@@ -310,6 +312,17 @@ public partial class SettingsAppearanceControl
         _settings.SynchronizeStore();
 
         SnackbarHelper.Show(Resource.SettingsPage_WindowBackdropType_Title, Resource.SettingsPage_RestartRequired_Message, SnackbarType.Success);
+    }
+
+    private void LiquidGlassToggle_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_isRefreshing)
+            return;
+
+        _settings.Store.LiquidGlass = _liquidGlassToggle.IsChecked ?? false;
+        _settings.SynchronizeStore();
+
+        SnackbarHelper.Show(Resource.SettingsPage_LiquidGlass_Title, Resource.SettingsPage_RestartRequired_Message, SnackbarType.Success);
     }
 
     private void GpuPreferenceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -3492,6 +3492,12 @@ Performance mode can also be changed with Fn+Q.</value>
   <data name="SettingsPage_UseNewSensorDashboard_Title" xml:space="preserve">
     <value>New Sensor Dashboard</value>
   </data>
+  <data name="SettingsPage_LiquidGlass_Message" xml:space="preserve">
+    <value>See-through, blurred main window with glass cards. Replaces Window Backdrop while on. Stays off if Windows transparency is off or high contrast is on.</value>
+  </data>
+  <data name="SettingsPage_LiquidGlass_Title" xml:space="preserve">
+    <value>Liquid Glass</value>
+  </data>
   <data name="SettingsPage_WindowBackdropType_Info" xml:space="preserve">
     <value>If you experience visual artifacts on Snackbar Notifications in HDR mode, set this to "None".</value>
   </data>

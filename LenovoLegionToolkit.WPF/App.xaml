@@ -105,6 +105,7 @@
             </Style>
             <Style TargetType="{x:Type wpfui:ToggleSwitch}" BasedOn="{StaticResource DefaultUiToggleSwitchStyle}">
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="behaviors:ToggleSquashBehavior.IsEnabled" Value="True" />
             </Style>
             <Style TargetType="{x:Type wpfui:NumberBox}" BasedOn="{StaticResource DefaultUiNumberBoxStyle}">
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />

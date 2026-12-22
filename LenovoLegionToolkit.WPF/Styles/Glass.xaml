@@ -1,0 +1,24 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:custom="clr-namespace:LenovoLegionToolkit.WPF.Controls.Custom">
+
+    <Style BasedOn="{StaticResource DefaultUiCardControlStyle}" TargetType="{x:Type custom:CardControl}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource GlassCardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
+    </Style>
+
+    <Style BasedOn="{StaticResource DefaultUiCardExpanderStyle}" TargetType="{x:Type custom:CardExpander}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource GlassCardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
+    </Style>
+
+    <Style BasedOn="{StaticResource DefaultUiCardActionStyle}" TargetType="{x:Type custom:CardAction}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource GlassCardBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GlassCardBorderBrush}" />
+    </Style>
+
+</ResourceDictionary>

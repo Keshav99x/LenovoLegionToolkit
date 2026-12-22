@@ -156,6 +156,7 @@
             </wpfui:NavigationStore>
 
             <Border
+                x:Name="_pageBorder"
                 Grid.Column="1"
                 Margin="0,0,12,12"
                 Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -321,6 +322,13 @@
                     VerticalAlignment="Center" />
             </StackPanel>
         </Border>
+
+        <Rectangle
+            x:Name="_dialogDim"
+            Grid.RowSpan="8"
+            Fill="Black"
+            IsHitTestVisible="False"
+            Opacity="0" />
 
     </Grid>
 </local:BaseWindow>

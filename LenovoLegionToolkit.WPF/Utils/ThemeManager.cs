@@ -89,6 +89,9 @@ public class ThemeManager
     {
         var theme = IsDarkMode() ? ThemeType.Dark : ThemeType.Light;
         Wpf.Ui.Appearance.Theme.Apply(theme, GetBackgroundType(_settings.Store.BackdropType), false);
+
+        if (Glass.IsActive)
+            Glass.ApplyTheme(theme == ThemeType.Dark);
     }
 
     public static BackgroundType GetBackgroundType(WindowBackdropType backdropType)

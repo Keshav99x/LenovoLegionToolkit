@@ -145,6 +145,18 @@
                     MaxDropDownHeight="Auto"
                     SelectionChanged="BackdropTypeComboBox_SelectionChanged" />
             </custom:CardControl>
+            <custom:CardControl Margin="0,0,0,8" Icon="Sparkle24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl
+                        Title="{x:Static resources:Resource.SettingsPage_LiquidGlass_Title}"
+                        Subtitle="{x:Static resources:Resource.SettingsPage_LiquidGlass_Message}" />
+                </custom:CardControl.Header>
+                <wpfui:ToggleSwitch
+                    x:Name="_liquidGlassToggle"
+                    AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_LiquidGlass_Title}"
+                    Checked="LiquidGlassToggle_Changed"
+                    Unchecked="LiquidGlassToggle_Changed" />
+            </custom:CardControl>
             <custom:CardControl Margin="0,0,0,8" Icon="Flash24">
                 <custom:CardControl.Header>
                     <controls:CardHeaderControl

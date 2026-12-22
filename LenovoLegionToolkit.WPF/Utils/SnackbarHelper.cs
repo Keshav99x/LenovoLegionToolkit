@@ -2,6 +2,9 @@
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using LenovoLegionToolkit.WPF.Windows;
 using Wpf.Ui.Common;
 using Wpf.Ui.Controls;
@@ -21,6 +24,7 @@ public static class SnackbarHelper
         SetupSnackbarAppearance(snackBar, title, message, type);
         SetTitleAndMessage(snackBar, title, message);
         await snackBar.HideAsync();
+        PopIcon(snackBar);
         await snackBar.ShowAsync();
     }
 
@@ -35,6 +39,47 @@ public static class SnackbarHelper
         SetupSnackbarAppearance(snackBar, title, message, type);
         SetTitleAndMessage(snackBar, title, message);
         snackBar.Show();
+        PopIcon(snackBar);
+    }
+
+    // A small bounce of the icon confirms that the action went through.
+    private static void PopIcon(Snackbar snackBar)
+    {
+        if (!Motion.IsEnabled)
+            return;
+
+        snackBar.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (FindIcon(snackBar) is not { } icon)
+                return;
+
+            var scale = new ScaleTransform();
+            icon.RenderTransformOrigin = new Point(0.5, 0.5);
+            icon.RenderTransform = scale;
+
+            var pop = new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(380))
+            {
+                BeginTime = TimeSpan.FromMilliseconds(80),
+                EasingFunction = new BackEase { Amplitude = 0.8, EasingMode = EasingMode.EaseOut }
+            };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        });
+    }
+
+    private static SymbolIcon? FindIcon(DependencyObject parent)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is SymbolIcon icon)
+                return icon;
+
+            if (FindIcon(child) is { } nested)
+                return nested;
+        }
+
+        return null;
     }
 
     private static void SetupSnackbarAppearance(Snackbar snackBar, string title, string? message, SnackbarType type)

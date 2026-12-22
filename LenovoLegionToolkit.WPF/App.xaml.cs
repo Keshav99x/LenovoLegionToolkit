@@ -215,6 +215,9 @@ public partial class App
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         }
 
+        Glass.Initialize(settings);
+        MenuMotion.Register();
+
         CardControl.IsCompact = settings.Store.CompactMode;
 
         ConfigureFeatureFlags();

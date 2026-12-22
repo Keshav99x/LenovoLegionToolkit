@@ -2,6 +2,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using LenovoLegionToolkit.WPF.Utils;
 using Wpf.Ui.Controls;
 
 namespace LenovoLegionToolkit.WPF.Controls;
@@ -26,8 +28,13 @@ public class LoadableControl : UserControl
         get => _isLoading;
         set
         {
+            var finished = _isLoading && !value;
             _isLoading = value;
             UpdateLoadingState();
+
+            // Content fades in where the spinner was, rather than snapping into place.
+            if (finished && IsLoaded && Motion.IsEnabled)
+                _contentPresenter.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop });
         }
     }
 
